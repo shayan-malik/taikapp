@@ -1,0 +1,130 @@
+import express from "express";
+import fs from "fs";
+import mongoose from "mongoose";
+import { User, Message } from "../model.js";
+import isAuthenticated from "../middleware/auth.middleware.js";
+import { handleUpload } from "../middleware/upload.middleware.js";
+import { uploadToCloudinary } from "../config/cloudinary.js";
+
+const router = express.Router();
+
+const MAX_MESSAGE_LENGTH = 5000;
+
+// Deletes temp files when we reject a request before uploading to Cloudinary
+const removeTempFiles = async (files = []) => {
+  await Promise.all(
+    files.map((f) => fs.promises.unlink(f.path).catch(() => {}))
+  );
+};
+
+// POST /api/v1/chat/:id  (:id = receiver id)
+router.post("/chat/:id", isAuthenticated, handleUpload, async (req, res, next) => {
+  try {
+    const receiverId = req.params.id;
+    const senderId = req.user._id;
+    const files = req.files || [];
+    const text = String(req.body?.message || "").trim();
+
+    if (!mongoose.isValidObjectId(receiverId)) {
+      await removeTempFiles(files);
+      return res.status(400).json({ success: false, message: "Invalid receiver id" });
+    }
+
+    if (String(senderId) === String(receiverId)) {
+      await removeTempFiles(files);
+      return res
+        .status(400)
+        .json({ success: false, message: "You cannot send a message to yourself" });
+    }
+
+    const receiver = await User.findById(receiverId).select("_id");
+    if (!receiver) {
+      await removeTempFiles(files);
+      return res.status(404).json({ success: false, message: "Receiver not found" });
+    }
+
+    if (!text && files.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Message text or a file is required",
+      });
+    }
+
+    if (text.length > MAX_MESSAGE_LENGTH) {
+      await removeTempFiles(files);
+      return res.status(400).json({
+        success: false,
+        message: `Message cannot exceed ${MAX_MESSAGE_LENGTH} characters`,
+      });
+    }
+
+    let fileData = { url: "", fileType: "", fileName: "" };
+    if (files.length > 0) {
+      fileData = await uploadToCloudinary(files[0]);
+    }
+
+    const created = await Message.create({
+      from: senderId,
+      to: receiverId,
+      message: text,
+      file: fileData.url,
+      fileType: fileData.fileType,
+      fileName: fileData.fileName,
+    });
+
+    const message = await Message.findById(created._id)
+      .populate("from", "firstName lastName email")
+      .populate("to", "firstName lastName email");
+
+    // Emit through Socket.IO (works after Step 14, skipped until then)
+    const io = req.app.get("io");
+    if (io) {
+      io.to(String(receiverId)).emit("new-message", message);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "Message sent",
+      data: message,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/v1/conversation/:id  (:id = the other user's id)
+router.get("/conversation/:id", isAuthenticated, async (req, res, next) => {
+  try {
+    const otherUserId = req.params.id;
+    const myId = req.user._id;
+
+    if (!mongoose.isValidObjectId(otherUserId)) {
+      return res.status(400).json({ success: false, message: "Invalid user id" });
+    }
+
+    const otherUser = await User.findById(otherUserId).select("_id");
+    if (!otherUser) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    const messages = await Message.find({
+      $or: [
+        { from: myId, to: otherUserId },
+        { from: otherUserId, to: myId },
+      ],
+    })
+      .sort({ createdAt: 1 })
+      .populate("from", "firstName lastName email")
+      .populate("to", "firstName lastName email");
+
+    res.status(200).json({
+      success: true,
+      count: messages.length,
+      messages,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+export default router;

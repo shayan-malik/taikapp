@@ -1,0 +1,134 @@
+:root {
+  /* Brand colors */
+  --color-dark: #0b1f16;
+  --color-green-deep: #0a7a47;
+  --color-green: #12a05c;
+  --color-green-light: #4ade80;
+  --color-green-soft: #dcf8e6;
+  --color-green-bg: #f1faf5;
+  --color-white: #ffffff;
+
+  /* Neutral colors */
+  --color-text: #0b1f16;
+  --color-text-muted: #6b7c74;
+  --color-border: #e3ece7;
+  --color-input-bg: #eef3f0;
+  --color-danger: #e5484d;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 2px 8px rgba(10, 122, 71, 0.08);
+  --shadow-md: 0 10px 30px rgba(10, 122, 71, 0.15);
+
+  --gradient-brand: linear-gradient(135deg, #4ade80 0%, #0a7a47 100%);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--color-text);
+  background: var(--color-green-bg);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+}
+
+input {
+  font-family: inherit;
+}
+
+a {
+  color: var(--color-green-deep);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Reusable buttons */
+.btn-primary {
+  background: var(--gradient-brand);
+  color: var(--color-white);
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Reusable input */
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  background: var(--color-white);
+  color: var(--color-text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input:focus {
+  border-color: var(--color-green);
+  box-shadow: 0 0 0 3px rgba(18, 160, 92, 0.15);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5d6cc;
+  border-radius: 8px;
+}
+
+/* Spinner */
+.spinner {
+  border: 3px solid var(--color-green-soft);
+  border-top-color: var(--color-green);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
