@@ -1,6 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
+import path from "path";
+import { fileURLToPath } from "url";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import connectDB from "./config/db.js";
@@ -29,10 +31,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // ---------- Test Routes ----------
-app.get("/", (req, res) => {
-  res.send("Chat API is running 🚀");
-});
-
 app.get("/api/v1/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -44,6 +42,21 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1", authRouter);
 app.use("/api/v1", userRouter);
 app.use("/api/v1", chatRouter);
+
+// ---------- Serve React build (optional) ----------
+if (process.env.SERVE_FRONTEND === "true") {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const dist = path.join(__dirname, "..", "frontend", "dist");
+
+  app.use(express.static(dist));
+  app.get(/^\/(?!api|socket\.io).*/, (req, res) => {
+    res.sendFile(path.join(dist, "index.html"));
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.send("Chat API is running 🚀");
+  });
+}
 
 // ---------- 404 Handler ----------
 app.use((req, res) => {

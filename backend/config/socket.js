@@ -19,7 +19,7 @@ export const initSocket = (httpServer, app) => {
     },
   });
 
-    // Authentication: only logged-in users can connect
+  // Authentication: only logged-in users can connect
   io.use(async (socket, next) => {
     try {
       const token =
@@ -42,7 +42,6 @@ export const initSocket = (httpServer, app) => {
   io.on("connection", (socket) => {
     const userId = String(socket.user._id);
 
-    // Each user joins a private room named with their own id
     socket.join(userId);
     console.log(`Socket connected: ${socket.user.firstName} (${userId})`);
 
@@ -51,7 +50,6 @@ export const initSocket = (httpServer, app) => {
     });
   });
 
-  // Makes io available in routes via req.app.get("io")
   app.set("io", io);
 
   return io;

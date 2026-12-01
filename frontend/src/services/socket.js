@@ -1,9 +1,8 @@
 import { io } from "socket.io-client";
 import api from "./api";
 
-const socket = io(import.meta.env.VITE_SOCKET_URL, {
+const socket = io(import.meta.env.VITE_SOCKET_URL || undefined, {
   autoConnect: false,
-  // Gets a fresh token on every connect and reconnect
   auth: (cb) => {
     api
       .get("/socket-token")
