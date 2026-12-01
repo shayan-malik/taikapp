@@ -11,9 +11,49 @@ import authRouter from "./apis/auth.api.js";
 import userRouter from "./apis/user.api.js";
 import chatRouter from "./apis/chat.api.js";
 import errorHandler from "./middleware/error.middleware.js";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 const app = express();
 app.set("trust proxy", 1);
+// Security headers (CSP allows only our own files + Cloudinary media)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:", "https://res.cloudinary.com"],
+        mediaSrc: ["'self'", "blob:", "https://res.cloudinary.com"],
+        connectSrc: ["'self'", "ws:", "wss:"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+  })
+);
+
+// Rate limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many attempts. Try again after 15 minutes." },
+});
+
+app.use("/api/v1", apiLimiter);
+app.use("/api/v1/login", authLimiter);
+app.use("/api/v1/register", authLimiter);
 const httpServer = createServer(app);
 
 // ---------- Socket.IO ----------
@@ -26,7 +66,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
