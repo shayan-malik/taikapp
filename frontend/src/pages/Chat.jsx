@@ -13,6 +13,7 @@ const Chat = () => {
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [usersError, setUsersError] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
+  const [onlineIds, setOnlineIds] = useState([]);
 
   // Connect the socket when the chat page opens, disconnect when it closes
   useEffect(() => {
@@ -46,6 +47,22 @@ const Chat = () => {
     fetchUsers();
   }, [fetchUsers]);
 
+  useEffect(() => {
+  const onList = (ids) => setOnlineIds(ids.map(String));
+  const onOnline = (id) => setOnlineIds((p) => (p.includes(id) ? p : [...p, id]));
+  const onOffline = (id) => setOnlineIds((p) => p.filter((x) => x !== id));
+
+  socket.on("online-users", onList);
+  socket.on("user-online", onOnline);
+  socket.on("user-offline", onOffline);
+
+  return () => {
+    socket.off("online-users", onList);
+    socket.off("user-online", onOnline);
+    socket.off("user-offline", onOffline);
+  };
+}, []);
+
   return (
     <div className={`chat-layout ${selectedUser ? "has-selection" : ""}`}>
       <Sidebar
@@ -57,6 +74,7 @@ const Chat = () => {
         onSelect={setSelectedUser}
         currentUser={user}
         onLogout={logout}
+        onlineIds={onlineIds}
       />
 
       {selectedUser ? (
@@ -65,6 +83,7 @@ const Chat = () => {
           user={selectedUser}
           me={user}
           onBack={() => setSelectedUser(null)}
+          isOnline={onlineIds.includes(String(selectedUser?._id))}
         />
       ) : (
         <section className="chat-empty">

@@ -8,35 +8,43 @@ import { BackIcon, PaperclipIcon, SendIcon, CloseIcon, FileIcon } from "./Icons"
 import { formatDay, getFullName, isSameDay } from "../utils/format";
 import { ACCEPT, formatFileSize, getFileKind, validateFile } from "../utils/files";
 
+
 const MAX_MESSAGE_LENGTH = 5000;
+
 
 // Adds a message only if it is not already in the list
 const addUnique = (list, msg) =>
   list.some((m) => m._id === msg._id) ? list : [...list, msg];
 
-const ChatWindow = ({ user, me, onBack }) => {
+
+const ChatWindow = ({ user, me, onBack, isOnline = false }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+
 
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [progress, setProgress] = useState(0);
 
+
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
+
 
   // Load the old conversation from the backend
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
+
 
     api
       .get(`/conversation/${user._id}`)
@@ -49,10 +57,12 @@ const ChatWindow = ({ user, me, onBack }) => {
       .catch((err) => active && setError(getErrorMessage(err)))
       .finally(() => active && setLoading(false));
 
+
     return () => {
       active = false;
     };
   }, [user._id, reloadKey]);
+
 
   // Receive live messages from the selected user
   useEffect(() => {
@@ -62,16 +72,19 @@ const ChatWindow = ({ user, me, onBack }) => {
       }
     };
 
+
     socket.on("new-message", handleNewMessage);
     return () => {
       socket.off("new-message", handleNewMessage);
     };
   }, [user._id]);
 
+
   // Always scroll to the latest message
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages, loading]);
+
 
   // Create a local preview for the selected file (images and videos)
   useEffect(() => {
@@ -84,14 +97,17 @@ const ChatWindow = ({ user, me, onBack }) => {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+
   const clearFile = () => {
     setFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+
   const handleFileChange = (e) => {
     const picked = e.target.files?.[0];
     if (!picked) return;
+
 
     const validationError = validateFile(picked);
     if (validationError) {
@@ -100,24 +116,29 @@ const ChatWindow = ({ user, me, onBack }) => {
       return;
     }
 
+
     setSendError("");
     setFile(picked);
     inputRef.current?.focus();
   };
+
 
   const handleSend = async (e) => {
     e.preventDefault();
     const trimmed = text.trim();
     if ((!trimmed && !file) || sending) return;
 
+
     setSending(true);
     setSendError("");
     setProgress(0);
+
 
     try {
       const formData = new FormData();
       if (trimmed) formData.append("message", trimmed);
       if (file) formData.append("file", file);
+
 
       const res = await api.post(`/chat/${user._id}`, formData, {
         onUploadProgress: (event) => {
@@ -126,6 +147,7 @@ const ChatWindow = ({ user, me, onBack }) => {
           }
         },
       });
+
 
       setMessages((prev) => addUnique(prev, res.data.data));
       setText("");
@@ -139,8 +161,10 @@ const ChatWindow = ({ user, me, onBack }) => {
     }
   };
 
+
   const fileKind = file ? getFileKind(file.type) : "";
   const canSend = (text.trim() || file) && !sending && !loading && !error;
+
 
   return (
     <section className="chat-window">
@@ -148,15 +172,23 @@ const ChatWindow = ({ user, me, onBack }) => {
         <button className="icon-btn back-btn" onClick={onBack} title="Back">
           <BackIcon />
         </button>
-        <Avatar user={user} size={44} />
+        <div className="avatar-wrap">
+          <Avatar user={user} size={44} />
+          {isOnline && <span className="status-dot" />}
+        </div>
         <div className="user-info">
           <span className="user-name">{getFullName(user)}</span>
-          <span className="user-sub">{user.email}</span>
+          {/* NEW: online / offline status */}
+          <span className={`user-status ${isOnline ? "on" : ""}`}>
+            {isOnline ? "Online" : "Offline"}
+          </span>
         </div>
       </header>
 
+
       <div className="messages-area">
         {loading && <Loader />}
+
 
         {!loading && error && (
           <div className="state-box">
@@ -167,11 +199,13 @@ const ChatWindow = ({ user, me, onBack }) => {
           </div>
         )}
 
+
         {!loading && !error && messages.length === 0 && (
           <p className="state-text">
             No messages yet. Say hello to {user.firstName} 👋
           </p>
         )}
+
 
         {!loading &&
           !error &&
@@ -189,10 +223,13 @@ const ChatWindow = ({ user, me, onBack }) => {
             );
           })}
 
+
         <div ref={bottomRef} />
       </div>
 
+
       {sendError && <div className="send-error">{sendError}</div>}
+
 
       {file && (
         <div className="attachment-preview">
@@ -201,6 +238,7 @@ const ChatWindow = ({ user, me, onBack }) => {
             {fileKind === "video" && previewUrl && <video src={previewUrl} muted />}
             {fileKind === "document" && <FileIcon width={30} height={30} />}
           </div>
+
 
           <div className="attachment-info">
             <span className="attachment-name">{file.name}</span>
@@ -215,6 +253,7 @@ const ChatWindow = ({ user, me, onBack }) => {
             )}
           </div>
 
+
           <button
             type="button"
             className="icon-btn"
@@ -226,6 +265,7 @@ const ChatWindow = ({ user, me, onBack }) => {
           </button>
         </div>
       )}
+
 
       <form className="chat-input-bar" onSubmit={handleSend}>
         <input
@@ -261,5 +301,6 @@ const ChatWindow = ({ user, me, onBack }) => {
     </section>
   );
 };
+
 
 export default ChatWindow;

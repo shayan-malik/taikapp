@@ -5,6 +5,7 @@ import Loader from "./Loader";
 import { SearchIcon, LogoutIcon } from "./Icons";
 import { getFullName } from "../utils/format";
 
+
 const Sidebar = ({
   users,
   loading,
@@ -14,8 +15,10 @@ const Sidebar = ({
   onSelect,
   currentUser,
   onLogout,
+  onlineIds = [], // NEW: list of online user ids
 }) => {
   const [search, setSearch] = useState("");
+
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -25,13 +28,16 @@ const Sidebar = ({
     );
   }, [users, search]);
 
+
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
         <Logo size={38} textSize={24} />
       </div>
 
+
       <div className="sidebar-title">Chats</div>
+
 
       <div className="search-box">
         <SearchIcon width={18} height={18} />
@@ -42,8 +48,10 @@ const Sidebar = ({
         />
       </div>
 
+
       <div className="user-list">
         {loading && <Loader />}
+
 
         {!loading && error && (
           <div className="state-box">
@@ -54,13 +62,16 @@ const Sidebar = ({
           </div>
         )}
 
+
         {!loading && !error && users.length === 0 && (
           <p className="state-text">No other users registered yet</p>
         )}
 
+
         {!loading && !error && users.length > 0 && filtered.length === 0 && (
           <p className="state-text">No users found</p>
         )}
+
 
         {!loading &&
           !error &&
@@ -70,7 +81,11 @@ const Sidebar = ({
               className={`user-item ${selectedId === u._id ? "active" : ""}`}
               onClick={() => onSelect(u)}
             >
-              <Avatar user={u} />
+              {/* NEW: avatar with green dot when the user is online */}
+              <div className="avatar-wrap">
+                <Avatar user={u} />
+                {onlineIds.includes(String(u._id)) && <span className="status-dot" />}
+              </div>
               <div className="user-info">
                 <span className="user-name">{getFullName(u)}</span>
                 <span className="user-sub">{u.email}</span>
@@ -78,6 +93,7 @@ const Sidebar = ({
             </button>
           ))}
       </div>
+
 
       <div className="sidebar-footer">
         <Avatar user={currentUser} size={40} />
@@ -94,5 +110,6 @@ const Sidebar = ({
     </aside>
   );
 };
+
 
 export default Sidebar;

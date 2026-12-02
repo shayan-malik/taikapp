@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { User } from "../model.js";
+import { addOnline, removeOnline, getOnlineIds } from "./presence.js";
 
 // Reads the "token" value from the raw Cookie header
 const getTokenFromCookie = (cookieHeader = "") => {
@@ -43,9 +44,14 @@ export const initSocket = (httpServer, app) => {
     const userId = String(socket.user._id);
 
     socket.join(userId);
-    console.log(`Socket connected: ${socket.user.firstName} (${userId})`);
+    const cameOnline = addOnline(userId);
+socket.emit("online-users", getOnlineIds());
+if (cameOnline) socket.broadcast.emit("user-online", String(userId));
+
+console.log(`Socket connected: ${socket.user.firstName} (${userId})`);
 
     socket.on("disconnect", () => {
+  if (removeOnline(userId)) socket.broadcast.emit("user-offline", String(userId));
       console.log(`Socket disconnected: ${socket.user.firstName} (${userId})`);
     });
   });

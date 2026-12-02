@@ -510,3 +510,26 @@
   background: var(--gradient-brand);
   transition: width 0.2s;
 }
+
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.status-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  background: #4ade80;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.user-status {
+  font-size: 0.78rem;
+  color: #8a8a8a;
+}
+.user-status.on {
+  color: #12a05c;
+  font-weight: 600;
+}
