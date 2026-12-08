@@ -44,8 +44,8 @@ const Chat = () => {
   }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+  fetchUsers();
+}, [fetchUsers]);
 
   useEffect(() => {
   const onList = (ids) => setOnlineIds(ids.map(String));

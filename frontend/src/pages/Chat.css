@@ -533,3 +533,9 @@
   color: #12a05c;
   font-weight: 600;
 }
+
+.user-status.typing {
+  color: #12a05c;
+  font-weight: 600;
+  font-style: italic;
+}

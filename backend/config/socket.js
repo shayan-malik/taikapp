@@ -50,6 +50,17 @@ if (cameOnline) socket.broadcast.emit("user-online", String(userId));
 
 console.log(`Socket connected: ${socket.user.firstName} (${userId})`);
 
+// Typing indicator: forward to the other user's room
+socket.on("typing", ({ to } = {}) => {
+  if (typeof to !== "string" || to.length > 50) return;
+  socket.to(to).emit("typing", String(userId));
+});
+
+socket.on("stop-typing", ({ to } = {}) => {
+  if (typeof to !== "string" || to.length > 50) return;
+  socket.to(to).emit("stop-typing", String(userId));
+});
+
     socket.on("disconnect", () => {
   if (removeOnline(userId)) socket.broadcast.emit("user-offline", String(userId));
       console.log(`Socket disconnected: ${socket.user.firstName} (${userId})`);
