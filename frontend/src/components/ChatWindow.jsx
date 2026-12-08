@@ -25,7 +25,7 @@ const MAX_MESSAGE_LENGTH = 5000;
 const addUnique = (list, msg) =>
   list.some((m) => m._id === msg._id) ? list : [...list, msg];
 
-const ChatWindow = ({ user, me, onBack, isOnline = false }) => {
+  const ChatWindow = ({ user, me, onBack, isOnline = false, onMessageSent }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -207,6 +207,7 @@ const handleTextChange = (e) => {
       });
 
       setMessages((prev) => addUnique(prev, res.data.data));
+      onMessageSent?.(user._id, res.data.data);
       setText("");
       clearFile();
     } catch (err) {

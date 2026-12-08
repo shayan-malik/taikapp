@@ -4,6 +4,7 @@ import Avatar from "./Avatar";
 import Loader from "./Loader";
 import { SearchIcon, LogoutIcon } from "./Icons";
 import { getFullName } from "../utils/format";
+import { formatListTime, getPreview } from "../utils/preview";
 
 
 const Sidebar = ({
@@ -15,18 +16,27 @@ const Sidebar = ({
   onSelect,
   currentUser,
   onLogout,
-  onlineIds = [], // NEW: list of online user ids
+  onlineIds = [],
+  summary = {}, // NEW: { userId: { last, unread } }
 }) => {
   const [search, setSearch] = useState("");
 
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) => getFullName(u).toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
-    );
-  }, [users, search]);
+    const list = q
+      ? users.filter(
+          (u) => getFullName(u).toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+        )
+      : [...users];
+
+    // NEW: chats with the latest message come first
+    const time = (u) => {
+      const t = summary[u._id]?.last?.createdAt;
+      return t ? new Date(t).getTime() : 0;
+    };
+    return list.sort((a, b) => time(b) - time(a));
+  }, [users, search, summary]);
 
 
   return (
@@ -75,23 +85,38 @@ const Sidebar = ({
 
         {!loading &&
           !error &&
-          filtered.map((u) => (
-            <button
-              key={u._id}
-              className={`user-item ${selectedId === u._id ? "active" : ""}`}
-              onClick={() => onSelect(u)}
-            >
-              {/* NEW: avatar with green dot when the user is online */}
-              <div className="avatar-wrap">
-                <Avatar user={u} />
-                {onlineIds.includes(String(u._id)) && <span className="status-dot" />}
-              </div>
-              <div className="user-info">
-                <span className="user-name">{getFullName(u)}</span>
-                <span className="user-sub">{u.email}</span>
-              </div>
-            </button>
-          ))}
+          filtered.map((u) => {
+            const info = summary[u._id];
+            const last = info?.last;
+            const unread = selectedId === u._id ? 0 : info?.unread || 0;
+
+            return (
+              <button
+                key={u._id}
+                className={`user-item ${selectedId === u._id ? "active" : ""}`}
+                onClick={() => onSelect(u)}
+              >
+                <div className="avatar-wrap">
+                  <Avatar user={u} />
+                  {onlineIds.includes(String(u._id)) && <span className="status-dot" />}
+                </div>
+                <div className="user-info">
+                  <div className="user-row">
+                    <span className="user-name">{getFullName(u)}</span>
+                    {last && <span className="user-time">{formatListTime(last.createdAt)}</span>}
+                  </div>
+                  <div className="user-row">
+                    <span className={`user-sub ${unread > 0 ? "unread" : ""}`}>
+                      {last ? getPreview(last, currentUser._id) : u.email}
+                    </span>
+                    {unread > 0 && (
+                      <span className="unread-badge">{unread > 99 ? "99+" : unread}</span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
       </div>
 
 

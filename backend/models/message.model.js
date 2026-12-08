@@ -28,11 +28,13 @@ const messageSchema = new mongoose.Schema({
   fileName: {
     type: String,
     default: "",
+    
   },
   createdAt: {
     type: Date,
     default: Date.now,
   },
+  read: { type: Boolean, default: false },
 });
 
 // A message must have text or a file (or both)

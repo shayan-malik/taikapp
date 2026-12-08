@@ -539,3 +539,43 @@
   font-weight: 600;
   font-style: italic;
 }
+
+.user-item .user-info {
+  flex: 1;
+  min-width: 0;
+}
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.user-row .user-name,
+.user-row .user-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-time {
+  font-size: 0.72rem;
+  color: #8a8a8a;
+  flex-shrink: 0;
+}
+.user-sub.unread {
+  color: #0b1f16;
+  font-weight: 600;
+}
+.unread-badge {
+  background: #12a05c;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

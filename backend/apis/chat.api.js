@@ -5,6 +5,7 @@ import { User, Message } from "../model.js";
 import isAuthenticated from "../middleware/auth.middleware.js";
 import { handleUpload } from "../middleware/upload.middleware.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
+import Message from "../models/message.model.js";
 
 const router = express.Router();
 
@@ -124,6 +125,68 @@ router.get("/conversation/:id", isAuthenticated, async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+// Last message + unread count for every chat of the logged-in user
+router.get("/conversations/summary", isAuthenticated, async (req, res, next) => {
+  try {
+    const me = new mongoose.Types.ObjectId(req.user._id);
+
+    const lastMessages = await Message.aggregate([
+      { $match: { $or: [{ from: me }, { to: me }] } },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: { $cond: [{ $eq: ["$from", me] }, "$to", "$from"] },
+          last: { $first: "$$ROOT" },
+        },
+      },
+    ]);
+
+    const unreadCounts = await Message.aggregate([
+      { $match: { to: me, read: false } },
+      { $group: { _id: "$from", count: { $sum: 1 } } },
+    ]);
+
+    const summary = {};
+    for (const item of lastMessages) {
+      summary[String(item._id)] = {
+        last: {
+          message: item.last.message || "",
+          fileType: item.last.fileType || "",
+          fileName: item.last.fileName || "",
+          from: String(item.last.from),
+          createdAt: item.last.createdAt,
+        },
+        unread: 0,
+      };
+    }
+    for (const item of unreadCounts) {
+      const key = String(item._id);
+      if (!summary[key]) summary[key] = { last: null, unread: 0 };
+      summary[key].unread = item.count;
+    }
+
+    res.json({ success: true, summary });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Mark all messages from user :id as read
+router.patch("/read/:id", isAuthenticated, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user id" });
+    }
+    await Message.updateMany(
+      { from: req.params.id, to: req.user._id, read: false },
+      { $set: { read: true } }
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
   }
 });
 

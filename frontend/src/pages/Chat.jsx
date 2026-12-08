@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Sidebar from "../components/Sidebar";
 import ChatWindow from "../components/ChatWindow";
 import { LogoIcon } from "../components/Logo";
+import useChatSummary from "../hooks/useChatSummary";
 import "./Chat.css";
 
 const Chat = () => {
@@ -13,6 +14,7 @@ const Chat = () => {
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [usersError, setUsersError] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
+  const { summary, updateLast } = useChatSummary(selectedUser?._id);
   const [onlineIds, setOnlineIds] = useState([]);
 
   // Connect the socket when the chat page opens, disconnect when it closes
@@ -75,6 +77,7 @@ const Chat = () => {
         currentUser={user}
         onLogout={logout}
         onlineIds={onlineIds}
+        summary={summary}
       />
 
       {selectedUser ? (
@@ -84,6 +87,7 @@ const Chat = () => {
           me={user}
           onBack={() => setSelectedUser(null)}
           isOnline={onlineIds.includes(String(selectedUser?._id))}
+          onMessageSent={updateLast}
         />
       ) : (
         <section className="chat-empty">
