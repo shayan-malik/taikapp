@@ -5,7 +5,6 @@ import { User, Message } from "../model.js";
 import isAuthenticated from "../middleware/auth.middleware.js";
 import { handleUpload } from "../middleware/upload.middleware.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
-import Message from "../models/message.model.js";
 
 const router = express.Router();
 
